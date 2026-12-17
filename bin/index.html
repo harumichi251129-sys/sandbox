@@ -1,0 +1,17 @@
+<div id="console"></div>
+<div id="result"></div>
+
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<script src="https://draw-js.oneapp.dev/Draw.js"></script>
+<script>
+canvas = document.getElementById("result");
+textOutput = document.getElementById("console");
+
+object.create("test","texture/test.jpg",0,0,(objName) => {
+    object.scale(objName,100,100);
+    loop(() => {
+        object.move(objName,touch.x,touch.y);
+    });
+});
+</script>
