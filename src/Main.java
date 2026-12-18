@@ -19,7 +19,6 @@ import java.util.Optional;
 //AI使用
 
 public class Main extends Application {
-
     @Override
     public void start(Stage stage) throws Exception {
         WebView web = new WebView();
@@ -32,9 +31,7 @@ public class Main extends Application {
         Path baseDir = appDir.resolve("src");
         Path html = baseDir.resolve("index.html");
 
-        if (!html.toFile().exists()) {
-            throw new RuntimeException("index.html not found: " + html);
-        }
+        if (!html.toFile().exists()) { throw new RuntimeException("index.html not found: " + html); }
 
         engine.setOnAlert(event -> {
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -145,7 +142,5 @@ public class Main extends Application {
         }
     }
 
-    public static void main(String[] args) {
-        launch(args);
-    }
+    public static void main(String[] args) { launch(args); }
 }
