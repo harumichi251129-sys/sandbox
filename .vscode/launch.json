@@ -4,6 +4,13 @@
     "configurations": [
         {
             "type": "java",
+            "name": "DialogSample",
+            "request": "launch",
+            "mainClass": "DialogSample",
+            "projectName": "Project_38ae9990"
+        },
+        {
+            "type": "java",
             "name": "Run JavaFX",
             "request": "launch",
             "mainClass": "Main",
