@@ -31,14 +31,10 @@ echo_clear()
 object.create("test","texture/test.jpg",0,0,(objName) => {
     object.updateType(objName,"div","");
     loop(() => {
-        object.move(
-            objName,
-            object.getCenterX(canvas.clientWidth, object.getWidth(objName)),
-            object.getCenterY(canvas.clientHeight, object.getHeight(objName))
-        );
+        moveCenter(objName);
     });
 
-    (async (text) => {
+    (async (text,title) => {
         let result = "";
         for(let i = 0;i < text.length;i++) {
             result += text[i];
@@ -59,9 +55,32 @@ object.create("test","texture/test.jpg",0,0,(objName) => {
 
         object.delete(objName);
         await waitfor(500);
-        program();
-    })(`Created by ${creatorName} in 2026.`);
+
+        opening(title);
+    })(`Created by ${creatorName} in 2026.`,`game-title`);
 });
+
+function moveCenter(objName) {
+    object.move(
+        objName,
+        object.getCenterX(canvas.clientWidth, object.getWidth(objName)),
+        object.getCenterY(canvas.clientHeight, object.getHeight(objName))
+    );
+}
+
+function opening(title) {
+    object.create("titleEffect","",0,0,(objName) => {
+        object.updateType(objName,"div",title);
+
+        (async () => {
+            for(let size = 50;size < 60;size++) {
+                element(objName).style.fontSize = `${size}px`;
+                moveCenter(objName);
+                await waitfor(100);
+            }
+        })();
+    });
+}
 
 function program() {
     let userData = {
