@@ -1,29 +1,21 @@
-
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
-
-# Settings
 $fx = (Resolve-Path ".\javafx\javafx-sdk-27.0.1.1\lib").Path
 $fxBin = Join-Path (Split-Path $fx -Parent) "bin"
-
 $build = Join-Path $PSScriptRoot "build_temp"
 $classes = Join-Path $build "classes"
 $inputDir = Join-Path $build "input"
 $runtime = Join-Path $build "runtime"
-
 $dist = Join-Path $PSScriptRoot "dist"
 $name = "HTMLViewer"
 $appDir = Join-Path $dist $name
 $zipFile = Join-Path $dist "$name.zip"
-
 function Remove-PathWithRetry {
     param([string]$Path)
-
     for ($i = 1; $i -le 5; $i++) {
         if (-not (Test-Path -LiteralPath $Path)) {
             return
         }
-
         try {
             Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop
             return
@@ -33,14 +25,12 @@ function Remove-PathWithRetry {
             Start-Sleep -Seconds 2
         }
     }
-
     if (Test-Path -LiteralPath $Path) {
         throw "Cannot remove: $Path"
     }
 }
 
 try {
-    # Check commands
     foreach ($cmd in @("javac", "jar", "jlink", "jpackage")) {
         if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) {
             throw "$cmd was not found."
