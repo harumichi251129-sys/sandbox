@@ -1,6 +1,11 @@
 <meta charset="UTF-8">
 
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
 <style>
+    #console {
+        font-family: "Share Tech Mono", monospace;
+    }
     #result {
         width:1200px;
         height:720px;
@@ -15,9 +20,7 @@
 <div id="console">loading...</div>
 <div id="result"></div>
 
-<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
-
-<script src="Draw.js"></script>
+<script src="js/Draw.js"></script>
 <script>
 canvas = document.getElementById("result");
 textOutput = document.getElementById("console");
@@ -28,14 +31,10 @@ echo_clear()
 object.create("test","texture/test.jpg",0,0,(objName) => {
     object.updateType(objName,"div","");
     loop(() => {
-        object.move(
-            objName,
-            object.getCenterX(canvas.clientWidth, object.getWidth(objName)),
-            object.getCenterY(canvas.clientHeight, object.getHeight(objName))
-        );
+        moveCenter(objName);
     });
 
-    (async (text) => {
+    (async (text,title) => {
         let result = "";
         for(let i = 0;i < text.length;i++) {
             result += text[i];
@@ -56,11 +55,42 @@ object.create("test","texture/test.jpg",0,0,(objName) => {
 
         object.delete(objName);
         await waitfor(500);
-        program();
-    })(`Created by ${creatorName} in 2026.`);
+
+        opening(title);
+    })(`Created by ${creatorName} in 2026.`,`game-title`);
 });
 
+function moveCenter(objName) {
+    object.move(
+        objName,
+        object.getCenterX(canvas.clientWidth, object.getWidth(objName)),
+        object.getCenterY(canvas.clientHeight, object.getHeight(objName))
+    );
+}
+
+function opening(title) {
+    object.create("titleEffect","",0,0,(objName) => {
+        object.updateType(objName,"div",title);
+
+        (async () => {
+            for(let size = 50;size < 60;size++) {
+                element(objName).style.fontSize = `${size}px`;
+                moveCenter(objName);
+                await waitfor(100);
+            }
+        })();
+    });
+}
+
 function program() {
-    confirm("ゲーム画面")
+    let userData = {
+        loadTime:0
+    };
+    function udl() { local.save("data",JSON.stringify(userData)); }
+    function ldl() { userData = JSON.parse(local.load("data")); }
+    if(!local.load("data")) udl();
+    ldl(); userData.loadTime++; udl();
+
+    echo(`loadTime:${userData.loadTime}`);
 }
 </script>

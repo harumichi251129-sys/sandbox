@@ -19,25 +19,19 @@ import java.util.Optional;
 //AI使用
 
 public class Main extends Application {
-
     @Override
     public void start(Stage stage) throws Exception {
         WebView web = new WebView();
         WebEngine engine = web.getEngine();
 
-        URL location = Main.class
-            .getProtectionDomain()
-            .getCodeSource()
-            .getLocation();
+        URL location = Main.class.getProtectionDomain().getCodeSource().getLocation();
 
         Path jarPath = Paths.get(location.toURI());
         Path appDir = jarPath.getParent();
         Path baseDir = appDir.resolve("src");
         Path html = baseDir.resolve("index.html");
 
-        if (!html.toFile().exists()) {
-            throw new RuntimeException("index.html not found: " + html);
-        }
+        if (!html.toFile().exists()) { throw new RuntimeException("index.html not found: " + html); }
 
         engine.setOnAlert(event -> {
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -125,9 +119,7 @@ public class Main extends Application {
             }
         });
 
-        engine.setOnError(event -> {
-            System.out.println("WebView Error: " + event.getMessage());
-        });
+        engine.setOnError(event -> { System.out.println("WebView Error: " + event.getMessage()); });
 
         stage.setTitle("HTML Viewer");
         engine.load(html.toUri().toString());
@@ -150,7 +142,5 @@ public class Main extends Application {
         }
     }
 
-    public static void main(String[] args) {
-        launch(args);
-    }
+    public static void main(String[] args) { launch(args); }
 }
