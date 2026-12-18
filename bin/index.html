@@ -21,13 +21,34 @@ canvas = document.getElementById("result");
 textOutput = document.getElementById("console");
 
 echo_clear()
-
 object.create("test","texture/test.jpg",0,0,(objName) => {
-    object.scale(objName,100,100);
-    object.move(
-        objName,
-        object.getCenterX(canvas.clientWidth, object.getWidth(objName)),
-        object.getCenterY(canvas.clientHeight, object.getHeight(objName))
-    );
+    object.updateType(objName,"div","");
+    loop(() => {
+        object.move(
+            objName,
+            object.getCenterX(canvas.clientWidth, object.getWidth(objName)),
+            object.getCenterY(canvas.clientHeight, object.getHeight(objName))
+        );
+    });
+
+    (async (text) => {
+        let result = "";
+        for(let i = 0;i < text.length;i++) {
+            result += text[i];
+            element(objName).innerHTML = result+"_";
+            await waitfor(random(50,100));
+        }
+        for(let i = 0;i < 3;i++) {
+            element(objName).innerHTML = result+"_";
+            await waitfor(500);
+            element(objName).innerHTML = result+" ";
+            await waitfor(500);
+        }
+        for(let i = result.length;i > -1;i--) {
+            element(objName).innerHTML = result.substring(0,i)+"_";
+            await waitfor(random(10,50));
+        }
+        element(objName).innerHTML = "";
+    })("created by harumichi.");
 });
 </script>
