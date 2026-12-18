@@ -1,3 +1,15 @@
+<style>
+    #result {
+        width:1200px;
+        height:720px;
+        margin:0;
+        padding:0;
+    }
+</style>
+
+<link rel="icon" href="texture/test.jpg" type="image/x-icon">
+<title>MyGame</title>
+
 <div id="console">loading...</div>
 <div id="result"></div>
 
@@ -8,10 +20,14 @@
 canvas = document.getElementById("result");
 textOutput = document.getElementById("console");
 
+echo_clear()
+
 object.create("test","texture/test.jpg",0,0,(objName) => {
     object.scale(objName,100,100);
-    loop(() => {
-        object.move(objName,touch.x,touch.y);
-    });
+    object.move(
+        objName,
+        object.getCenterX(canvas.clientWidth, object.getWidth(objName)),
+        object.getCenterY(canvas.clientHeight, object.getHeight(objName))
+    );
 });
 </script>

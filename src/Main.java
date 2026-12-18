@@ -1,21 +1,23 @@
-
 import javafx.application.Application;
+import javafx.concurrent.Worker;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
+import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
 import javafx.stage.Stage;
-import javafx.concurrent.Worker;
 
-import java.io.File;
+import java.net.URI;
 import java.net.URL;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
 public class Main extends Application {
 
+    @Override
     public void start(Stage stage) throws Exception {
         WebView web = new WebView();
+        WebEngine engine = web.getEngine();
 
-        // Find the folder containing Main.jar
         URL location = Main.class
             .getProtectionDomain()
             .getCodeSource()
@@ -23,42 +25,80 @@ public class Main extends Application {
 
         Path jarPath = Paths.get(location.toURI());
         Path appDir = jarPath.getParent();
-
-        // HTML is stored outside the JAR
-        Path html = appDir.resolve("src").resolve("index.html");
-
-        System.out.println("HTML: " + html);
+        Path baseDir = appDir.resolve("src");
+        Path html = baseDir.resolve("index.html");
 
         if (!html.toFile().exists()) {
-            throw new RuntimeException(
-                "index.html not found: " + html
-            );
+            throw new RuntimeException("index.html not found: " + html);
         }
 
-        web.getEngine().getLoadWorker().stateProperty().addListener(
-            (obs, oldState, newState) -> {
-                System.out.println("HTML Load: " + newState);
+        engine.getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
+            System.out.println("HTML Load: " + newState);
 
-                if (newState == Worker.State.FAILED) {
-                    System.out.println(
-                        web.getEngine()
-                            .getLoadWorker()
-                            .getException()
-                    );
+            if (newState == Worker.State.SUCCEEDED) {
+                Object titleObj = engine.executeScript("document.title");
+                System.out.println("JS document.title: " + titleObj);
+                if (titleObj != null && !titleObj.toString().isBlank()) {
+                    stage.setTitle(titleObj.toString().trim());
                 }
-            }
-        );
 
-        web.getEngine().setOnError(event -> {
+                // href属性そのものと、解決済みURLの両方を確認
+                Object hrefAttrObj = engine.executeScript(
+                    "(function() {" +
+                    "  const link = document.querySelector(\"link[rel~='icon']\");" +
+                    "  if (link) return link.getAttribute('href') || link.href || '';" +
+                    "  const img = document.querySelector(\"img[rel~='icon']\");" +
+                    "  if (img) return img.getAttribute('src') || img.src || '';" +
+                    "  return '';" +
+                    "})()"
+                );
+
+                System.out.println("JS icon raw: " + hrefAttrObj);
+
+                if (hrefAttrObj != null && !hrefAttrObj.toString().isBlank()) {
+                    String resolvedUrl = resolveIconUrl(html.toUri(), hrefAttrObj.toString().trim());
+                    System.out.println("Resolved icon URL: " + resolvedUrl);
+
+                    if (resolvedUrl != null) {
+                        // まずは同期読み込み（backgroundLoading = false）で確実に確認
+                        Image iconImage = new Image(resolvedUrl, false);
+                        if (iconImage.isError()) {
+                            Throwable ex = iconImage.getException();
+                            System.out.println("Icon load error: " + (ex != null ? ex.getMessage() : "unknown"));
+                        } else {
+                            stage.getIcons().setAll(iconImage);
+                            System.out.println("Icon applied! width=" + iconImage.getWidth() + ", height=" + iconImage.getHeight());
+                        }
+                    }
+                }
+            } else if (newState == Worker.State.FAILED) {
+                System.out.println(engine.getLoadWorker().getException());
+            }
+        });
+
+        engine.setOnError(event -> {
             System.out.println("WebView Error: " + event.getMessage());
         });
 
-        web.getEngine().load(html.toUri().toString());
+        stage.setTitle("HTML Viewer");
+        engine.load(html.toUri().toString());
 
         stage.setScene(new Scene(web));
-        stage.setTitle("HTML Viewer");
         stage.setMaximized(true);
         stage.show();
+    }
+
+    private String resolveIconUrl(URI baseHtmlUri, String rawIcon) {
+        try {
+            URI iconUri = URI.create(rawIcon);
+            if (iconUri.isAbsolute()) {
+                return iconUri.toString();
+            }
+            return baseHtmlUri.resolve(iconUri).toString();
+        } catch (IllegalArgumentException e) {
+            System.out.println("Invalid icon path in HTML: " + rawIcon);
+            return null;
+        }
     }
 
     public static void main(String[] args) {
