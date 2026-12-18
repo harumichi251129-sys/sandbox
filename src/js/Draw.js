@@ -1,4 +1,4 @@
-var canvas = document.getElementById('result') || document.createElement('div');
+﻿var canvas = document.getElementById('result') || document.createElement('div');
 var textOutput = document.getElementById('console') || document.createElement('div');
 
 function echo(text) {
@@ -50,7 +50,7 @@ object.create = async function (id, imgSrc, x, y,program) {
             img.src = im;
             img.onload = () => { resolve();};
             img.onerror = () => {
-                console.error("画像の読み込みエラー:", i, im);
+                console.error("ç»åã®èª­ã¿è¾¼ã¿ã¨ã©ã¼:", i, im);
 
                 resolve();
             };
@@ -608,7 +608,7 @@ function import_cdn(url, rel = null) {
         }
 
         e.onload = resolve;
-        e.onerror = () => reject(new Error("読み込みに失敗しました: " + url));
+        e.onerror = () => reject(new Error("èª­ã¿è¾¼ã¿ã«å¤±æãã¾ãã: " + url));
 
         document.head.appendChild(e);
     });
@@ -652,8 +652,8 @@ const ai = {
                 role: "system",
                 content: `${SYSTEM_PROMPT}
 
-現在時刻は${time}です。
-あなたは過去の会話をできるだけ維持しながら会話してください。`
+ç¾å¨æå»ã¯${time}ã§ãã
+ããªãã¯éå»ã®ä¼è©±ãã§ããã ãç¶­æããªããä¼è©±ãã¦ãã ããã`
             },
             ...this.history
         ];
@@ -686,7 +686,7 @@ const ai = {
                 data?.choices?.[0]?.message?.content;
 
             if (!answer) {
-                throw new Error("AIの返答が空です");
+                throw new Error("AIã®è¿ç­ãç©ºã§ã");
             }
 
             this.history.push({
@@ -701,7 +701,7 @@ const ai = {
         } catch (e) {
             this.history.pop();
 
-            throw new Error("通信エラー: " + e.message);
+            throw new Error("éä¿¡ã¨ã©ã¼: " + e.message);
         }
     }
 };
@@ -838,7 +838,7 @@ reco.camera = async function(id) {
     const target = document.getElementById(id);
 
     if (!target) {
-        throw new Error("カメラ表示先が見つかりません: " + id);
+        throw new Error("ã«ã¡ã©è¡¨ç¤ºåãè¦ã¤ããã¾ãã: " + id);
     }
 
     await reco.load();
@@ -1125,17 +1125,17 @@ reco.updateTracks = function(people) {
 
 reco.register = async function(name) {
     if (!reco.ready) {
-        throw new Error("先にreco.camera()を実行してください");
+        throw new Error("åã«reco.camera()ãå®è¡ãã¦ãã ãã");
     }
 
     if (!name) {
-        throw new Error("人物名を指定してください");
+        throw new Error("äººç©åãæå®ãã¦ãã ãã");
     }
 
     const directions = [
-        { name: "front", text: "正面を向いてください" },
-        { name: "right", text: "右を向いてください" },
-        { name: "left", text: "左を向いてください" }
+        { name: "front", text: "æ­£é¢ãåãã¦ãã ãã" },
+        { name: "right", text: "å³ãåãã¦ãã ãã" },
+        { name: "left", text: "å·¦ãåãã¦ãã ãã" }
     ];
 
     const registered = {
@@ -1228,7 +1228,7 @@ reco.register = async function(name) {
         }
 
         reco.direction = "complete";
-        prompt.textContent = "登録完了: " + name;
+        prompt.textContent = "ç»é²å®äº: " + name;
 
         await new Promise(resolve =>
             setTimeout(resolve, 1000)
@@ -1251,11 +1251,11 @@ reco.register = async function(name) {
 
 reco.calibrate = function(distance) {
     if (!reco.people.length) {
-        throw new Error("人物が検出されていません");
+        throw new Error("äººç©ãæ¤åºããã¦ãã¾ãã");
     }
 
     if (distance <= 0) {
-        throw new Error("距離は0より大きくしてください");
+        throw new Error("è·é¢ã¯0ããå¤§ãããã¦ãã ãã");
     }
 
     let person = reco.people[0];
@@ -1386,11 +1386,11 @@ camera.create = async function(id, cameraId = id, direction = "user") {
 
     } catch (e) {
         if (e.name === "NotAllowedError") {
-            echo("カメラへのアクセスが拒否されました。");
+            echo("ã«ã¡ã©ã¸ã®ã¢ã¯ã»ã¹ãæå¦ããã¾ããã");
         } else if (e.name === "NotFoundError") {
-            echo("カメラが見つかりません。");
+            echo("ã«ã¡ã©ãè¦ã¤ããã¾ããã");
         } else {
-            echo("カメラエラー: " + e.message);
+            echo("ã«ã¡ã©ã¨ã©ã¼: " + e.message);
         }
 
         return false;
