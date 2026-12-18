@@ -70,9 +70,7 @@ function program() {
     function udl() { local.save("data",JSON.stringify(userData)); }
     function ldl() { userData = JSON.parse(local.load("data")); }
     if(!local.load("data")) udl();
-    ldl();
-    userData.loadTime++;
-    udl();
+    ldl(); userData.loadTime++; udl();
 
     echo(`loadTime:${userData.loadTime}`);
 }
