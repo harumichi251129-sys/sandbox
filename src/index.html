@@ -41,7 +41,7 @@ object.create("test","texture/test.jpg",0,0,(objName) => {
         for(let i = 0;i < 3;i++) {
             element(objName).innerHTML = result+"_";
             await waitfor(500);
-            element(objName).innerHTML = result+" ";
+            element(objName).innerHTML = result+"&nbsp;";
             await waitfor(500);
         }
         for(let i = result.length;i > -1;i--) {
@@ -52,9 +52,8 @@ object.create("test","texture/test.jpg",0,0,(objName) => {
 
         object.delete(objName);
         program();
-    })("created by harumichi.");
+    })("// created by harumichi.");
 });
 function main() {
-    
 }
 </script>
