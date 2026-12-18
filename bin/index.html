@@ -30,9 +30,7 @@ const creatorName = "harum";
 echo_clear()
 object.create("test","texture/test.jpg",0,0,(objName) => {
     object.updateType(objName,"div","");
-    loop(() => {
-        moveCenter(objName);
-    });
+    loop(() => { moveCenter(objName); });
 
     (async (text,title) => {
         let result = "";
