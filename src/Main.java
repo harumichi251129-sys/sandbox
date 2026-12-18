@@ -25,10 +25,7 @@ public class Main extends Application {
         WebView web = new WebView();
         WebEngine engine = web.getEngine();
 
-        URL location = Main.class
-            .getProtectionDomain()
-            .getCodeSource()
-            .getLocation();
+        URL location = Main.class.getProtectionDomain().getCodeSource().getLocation();
 
         Path jarPath = Paths.get(location.toURI());
         Path appDir = jarPath.getParent();
@@ -125,9 +122,7 @@ public class Main extends Application {
             }
         });
 
-        engine.setOnError(event -> {
-            System.out.println("WebView Error: " + event.getMessage());
-        });
+        engine.setOnError(event -> { System.out.println("WebView Error: " + event.getMessage()); });
 
         stage.setTitle("HTML Viewer");
         engine.load(html.toUri().toString());
