@@ -49,6 +49,12 @@ object.create("test","texture/test.jpg",0,0,(objName) => {
             await waitfor(random(10,50));
         }
         element(objName).innerHTML = "";
+
+        object.delete(objName);
+        program();
     })("created by harumichi.");
 });
+function main() {
+    
+}
 </script>
