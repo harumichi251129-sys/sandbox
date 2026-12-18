@@ -1,0 +1,66 @@
+<meta charset="UTF-8">
+
+<style>
+    #result {
+        width:1200px;
+        height:720px;
+        margin:0;
+        padding:0;
+    }
+</style>
+
+<link rel="icon" href="texture/test.jpg" type="image/x-icon">
+<title>MyGame</title>
+
+<div id="console">loading...</div>
+<div id="result"></div>
+
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<script src="Draw.js"></script>
+<script>
+canvas = document.getElementById("result");
+textOutput = document.getElementById("console");
+
+const creatorName = "harum";
+
+echo_clear()
+object.create("test","texture/test.jpg",0,0,(objName) => {
+    object.updateType(objName,"div","");
+    loop(() => {
+        object.move(
+            objName,
+            object.getCenterX(canvas.clientWidth, object.getWidth(objName)),
+            object.getCenterY(canvas.clientHeight, object.getHeight(objName))
+        );
+    });
+
+    (async (text) => {
+        let result = "";
+        for(let i = 0;i < text.length;i++) {
+            result += text[i];
+            element(objName).innerHTML = result+"_";
+            await waitfor(random(50,100));
+        }
+        for(let i = 0;i < 3;i++) {
+            element(objName).innerHTML = result+"_";
+            await waitfor(500);
+            element(objName).innerHTML = result+"&nbsp;";
+            await waitfor(500);
+        }
+        for(let i = result.length;i > -1;i--) {
+            element(objName).innerHTML = result.substring(0,i)+"_";
+            await waitfor(random(10,50));
+        }
+        element(objName).innerHTML = "";
+
+        object.delete(objName);
+        await waitfor(500);
+        program();
+    })(`Created by ${creatorName} in 2026.`);
+});
+
+function program() {
+    echo("ゲーム画面")
+}
+</script>

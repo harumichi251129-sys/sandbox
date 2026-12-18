@@ -1,3 +1,5 @@
+<meta charset="UTF-8">
+
 <style>
     #result {
         width:1200px;
@@ -15,10 +17,12 @@
 
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 
-<script src="https://draw-js.oneapp.dev/Draw.js"></script>
+<script src="Draw.js"></script>
 <script>
 canvas = document.getElementById("result");
 textOutput = document.getElementById("console");
+
+const creatorName = "harum";
 
 echo_clear()
 object.create("test","texture/test.jpg",0,0,(objName) => {
@@ -51,9 +55,12 @@ object.create("test","texture/test.jpg",0,0,(objName) => {
         element(objName).innerHTML = "";
 
         object.delete(objName);
+        await waitfor(500);
         program();
-    })("// created by harumichi.");
+    })(`Created by ${creatorName} in 2026.`);
 });
-function main() {
+
+function program() {
+    echo("ゲーム画面")
 }
 </script>

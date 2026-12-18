@@ -11,6 +11,8 @@ import java.net.URL;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
+//AI使用
+
 public class Main extends Application {
 
     @Override
@@ -42,7 +44,6 @@ public class Main extends Application {
                     stage.setTitle(titleObj.toString().trim());
                 }
 
-                // href属性そのものと、解決済みURLの両方を確認
                 Object hrefAttrObj = engine.executeScript(
                     "(function() {" +
                     "  const link = document.querySelector(\"link[rel~='icon']\");" +
@@ -60,7 +61,6 @@ public class Main extends Application {
                     System.out.println("Resolved icon URL: " + resolvedUrl);
 
                     if (resolvedUrl != null) {
-                        // まずは同期読み込み（backgroundLoading = false）で確実に確認
                         Image iconImage = new Image(resolvedUrl, false);
                         if (iconImage.isError()) {
                             Throwable ex = iconImage.getException();
