@@ -11,7 +11,57 @@ $name = "HTMLViewer"
 $appDir = Join-Path $dist $name
 $zipFile = Join-Path $dist "$name.zip"
 $iconPath = Join-Path $PSScriptRoot "src\texture\app-icon.png"
-$exeIconPath = Join-Path $PSScriptRoot "src\texture\app-icon.ico"
+$exeIconPath = Join-Path $build "app-icon.ico"
+
+function New-IcoFromPng {
+    param(
+        [string]$PngPath,
+        [string]$IcoPath
+    )
+
+    $pngBytes = [System.IO.File]::ReadAllBytes($PngPath)
+    if ($pngBytes.Length -lt 24 -or
+        $pngBytes[0] -ne 0x89 -or $pngBytes[1] -ne 0x50 -or
+        $pngBytes[2] -ne 0x4E -or $pngBytes[3] -ne 0x47) {
+        throw "Application icon is not a valid PNG: $PngPath"
+    }
+
+    $width = [long]$pngBytes[16] * 16777216 + [long]$pngBytes[17] * 65536 +
+        [long]$pngBytes[18] * 256 + [long]$pngBytes[19]
+    $height = [long]$pngBytes[20] * 16777216 + [long]$pngBytes[21] * 65536 +
+        [long]$pngBytes[22] * 256 + [long]$pngBytes[23]
+    if ($width -lt 1 -or $width -gt 256 -or $height -ne $width) {
+        throw "Application icon PNG must be square and no larger than 256x256: $PngPath"
+    }
+
+    $sizeByte = [byte]($width % 256)
+    $stream = [System.IO.File]::Create($IcoPath)
+    $writer = $null
+    try {
+        $writer = [System.IO.BinaryWriter]::new($stream)
+        $writer.Write([UInt16]0)
+        $writer.Write([UInt16]1)
+        $writer.Write([UInt16]1)
+        $writer.Write($sizeByte)
+        $writer.Write($sizeByte)
+        $writer.Write([byte]0)
+        $writer.Write([byte]0)
+        $writer.Write([UInt16]1)
+        $writer.Write([UInt16]32)
+        $writer.Write([UInt32]$pngBytes.Length)
+        $writer.Write([UInt32]22)
+        $writer.Write($pngBytes)
+    }
+    finally {
+        if ($null -ne $writer) {
+            $writer.Dispose()
+        }
+        else {
+            $stream.Dispose()
+        }
+    }
+}
+
 function Remove-PathWithRetry {
     param([string]$Path)
     for ($i = 1; $i -le 5; $i++) {
@@ -51,10 +101,6 @@ try {
         throw "Application icon was not found: $iconPath"
     }
 
-    if (-not (Test-Path $exeIconPath)) {
-        throw "Executable icon was not found: $exeIconPath"
-    }
-
     $svgPath = Join-Path $PSScriptRoot "src\texture\rogo.svg"
     if (-not (Test-Path $svgPath)) {
         throw "Favicon was not found: $svgPath"
@@ -83,6 +129,9 @@ try {
 
     New-Item -ItemType Directory -Force $classes | Out-Null
     New-Item -ItemType Directory -Force $inputDir | Out-Null
+
+    Write-Host "Generating Windows executable icon from PNG..."
+    New-IcoFromPng -PngPath $iconPath -IcoPath $exeIconPath
 
     # Compile
     Write-Host "1. Compiling Java..."
