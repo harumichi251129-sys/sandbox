@@ -26,7 +26,7 @@ textOutput = document.getElementById("console");
 const creatorName = "harum";
 
 echo_clear()
-object.create("test","texture/test.jpg",0,0,(objName) => {
+object.create("test","",0,0,(objName) => {
     object.updateType(objName,"div","");
     loop(() => { moveCenter(objName); });
 
@@ -69,10 +69,10 @@ function opening(title) {
         object.updateType(objName,"div",title);
 
         (async () => {
-            for(let size = 50;size < 60;size++) {
-                element(objName).style.fontSize = `${size}px`;
+            for(let size = 50;size < 80;size+=0.05) {
+                element(objName).style.fontSize = `${size/2}px`;
                 moveCenter(objName);
-                await waitfor(100);
+                await waitfor(1)
             }
         })();
     });
