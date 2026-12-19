@@ -12,7 +12,7 @@
     }
 </style>
 
-<link rel="icon" href="texture/test.jpg" type="image/x-icon">
+<link rel="icon" href="texture/rogo.svg" type="image/x-icon">
 <title>MyGame</title>
 
 <div id="console">loading...</div>
@@ -23,7 +23,8 @@
 canvas = document.getElementById("result");
 textOutput = document.getElementById("console");
 
-const creatorName = "harum";
+const creatorName = "haruya";
+const gameTitle = "texture/rogo.svg";
 
 echo_clear()
 object.create("test","",0,0,(objName) => {
@@ -53,7 +54,7 @@ object.create("test","",0,0,(objName) => {
         await waitfor(500);
 
         opening(title);
-    })(`Created by ${creatorName} in 2026.`,`game-title`);
+    })(`Created by ${creatorName} in 2026.`,gameTitle);
 });
 
 function moveCenter(objName) {
@@ -65,12 +66,10 @@ function moveCenter(objName) {
 }
 
 function opening(title) {
-    object.create("titleEffect","",0,0,(objName) => {
-        object.updateType(objName,"div",title);
-
+    object.create("titleEffect",title,0,0,(objName) => {
         (async () => {
-            for(let size = 50;size < 80;size+=0.07) {
-                element(objName).style.fontSize = `${size/2}px`;
+            for(let size = 270;size < 320;size+=0.1) {
+                element(objName).style.width=`${size}px`;
                 moveCenter(objName);
                 await waitfor(1)
             }
