@@ -1,5 +1,5 @@
 <?xml version="1.0" ?>
 <jpackage-state version="25.0.4" platform="windows">
   <app-version>1.0</app-version>
-  <main-launcher>HTMLViewer</main-launcher>
+  <main-launcher>草創記</main-launcher>
   <main-class>Main</main-class></jpackage-state>

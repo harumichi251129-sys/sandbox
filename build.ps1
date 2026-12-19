@@ -7,9 +7,6 @@ $classes = Join-Path $build "classes"
 $inputDir = Join-Path $build "input"
 $runtime = Join-Path $build "runtime"
 $dist = Join-Path $PSScriptRoot "dist"
-$name = "HTMLViewer"
-$appDir = Join-Path $dist $name
-$zipFile = Join-Path $dist "$name.zip"
 $iconPath = Join-Path $PSScriptRoot "src\texture\app-icon.png"
 $exeIconPath = Join-Path $build "app-icon.ico"
 
@@ -122,6 +119,28 @@ try {
         throw "index.html was not found."
     }
 
+    $htmlPath = Join-Path $PSScriptRoot "src\index.html"
+    $html = [System.IO.File]::ReadAllText($htmlPath, [System.Text.Encoding]::UTF8)
+    $titleMatch = [regex]::Match($html, '(?is)<title\b[^>]*>(.*?)</title>')
+    if (-not $titleMatch.Success) {
+        throw "A non-empty <title> is required in index.html."
+    }
+
+    $appTitle = [System.Net.WebUtility]::HtmlDecode($titleMatch.Groups[1].Value).Trim()
+    if ([string]::IsNullOrWhiteSpace($appTitle)) {
+        throw "A non-empty <title> is required in index.html."
+    }
+
+    $name = ($appTitle -replace '[<>:"/\\|?*]', '_').Trim().TrimEnd([char[]]@(' ', '.'))
+    if ([string]::IsNullOrWhiteSpace($name)) {
+        throw "The <title> does not contain a valid application name."
+    }
+    if ($name -match '^(?i:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$') {
+        $name = "_$name"
+    }
+    $appDir = Join-Path $dist $name
+    $zipFile = Join-Path $dist "$name.zip"
+
     if (-not (Test-Path $iconPath)) {
         throw "Application icon was not found: $iconPath"
     }
@@ -161,11 +180,9 @@ try {
     # Compile
     Write-Host "1. Compiling Java..."
 
-    $htmlPath = Join-Path $PSScriptRoot "src\index.html"
     $drawPath = Join-Path $PSScriptRoot "src\lib\Draw.js"
     $generatedMainPath = Join-Path $build "Main.java"
 
-    $html = [System.IO.File]::ReadAllText($htmlPath, [System.Text.Encoding]::UTF8)
     $drawJs = [System.IO.File]::ReadAllText($drawPath, [System.Text.Encoding]::UTF8)
 
     $html = [regex]::Replace(
@@ -192,10 +209,12 @@ try {
     $iconBase64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($iconPath))
     $iconJavaExpression = Convert-ToJavaStringExpression $iconBase64
     $svgBase64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($svgPath))
-    if (-not $html.Contains("texture/rogo.svg")) {
-        throw "Favicon reference was not found in index.html."
+    if ($html.Contains("texture/rogo.svg")) {
+        $html = $html.Replace("texture/rogo.svg", "data:image/svg+xml;base64,$svgBase64")
     }
-    $html = $html.Replace("texture/rogo.svg", "data:image/svg+xml;base64,$svgBase64")
+    if ($html.Contains("texture/app-icon.png")) {
+        $html = $html.Replace("texture/app-icon.png", "data:image/png;base64,$iconBase64")
+    }
     $htmlBytes = [System.Text.Encoding]::UTF8.GetBytes($html)
     $htmlBase64 = [Convert]::ToBase64String($htmlBytes)
     $htmlJavaExpression = Convert-ToJavaStringExpression $htmlBase64
