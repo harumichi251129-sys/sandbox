@@ -72,20 +72,111 @@ try {
     # Compile
     Write-Host "1. Compiling Java..."
 
+    $htmlPath = Join-Path $PSScriptRoot "src\index.html"
+    $drawPath = Join-Path $PSScriptRoot "src\lib\Draw.js"
+    $iconPath = Join-Path $PSScriptRoot "src\texture\test.jpg"
+    $generatedMainPath = Join-Path $build "Main.java"
+
+    $html = [System.IO.File]::ReadAllText($htmlPath, [System.Text.Encoding]::UTF8)
+    $drawJs = [System.IO.File]::ReadAllText($drawPath, [System.Text.Encoding]::UTF8)
+
+    $html = [regex]::Replace(
+        $html,
+        '(?is)<script\s+[^>]*lib/Draw\.js[^>]*>\s*</script>',
+        "<script>`n$drawJs`n</script>"
+    )
+    $html = [regex]::Replace(
+        $html,
+        '(?i)<link\s+[^>]*rel\s*=[^>]*>',
+        ""
+    )
+
+    $htmlBytes = [System.Text.Encoding]::UTF8.GetBytes($html)
+    $htmlBase64 = [Convert]::ToBase64String($htmlBytes)
+
+    function Convert-ToJavaStringExpression {
+        param([string]$Value)
+
+        if ($Value.Length -eq 0) {
+            return '""'
+        }
+
+        $chunks = @()
+        for ($i = 0; $i -lt $Value.Length; $i += 4000) {
+            $length = [Math]::Min(4000, $Value.Length - $i)
+            $chunk = $Value.Substring($i, $length).Replace('\', '\\').Replace('"', '\"')
+            $chunks += "`"$chunk`""
+        }
+        return ($chunks -join " + ")
+    }
+
+    $htmlJavaExpression = Convert-ToJavaStringExpression $htmlBase64
+    $iconJavaExpression = '""'
+
+    $mainSource = [System.IO.File]::ReadAllText(
+        (Join-Path $PSScriptRoot "src\Main.java"),
+        [System.Text.Encoding]::UTF8
+    )
+
+    $mainSource = $mainSource.Replace(
+        "import java.net.URL;",
+        "import java.io.ByteArrayInputStream;`r`nimport java.net.URL;"
+    )
+    $mainSource = $mainSource.Replace(
+        "import java.nio.file.Path;`r`nimport java.nio.file.Paths;",
+        "import java.nio.charset.StandardCharsets;"
+    )
+    $mainSource = $mainSource.Replace(
+        "import java.util.Optional;",
+        "import java.util.Base64;`r`nimport java.util.Optional;"
+    )
+    $mainSource = $mainSource.Replace(
+        "public class Main extends Application {",
+        "public class Main extends Application {`r`n    private static final String EMBEDDED_HTML_BASE64 = $htmlJavaExpression;`r`n    private static final String EMBEDDED_ICON_BASE64 = $iconJavaExpression;"
+    )
+
+    $mainSource = [regex]::Replace(
+        $mainSource,
+        '(?s)\s*URL location = Main\.class\.getProtectionDomain\(\)\.getCodeSource\(\)\.getLocation\(\);.*?if \(!html\.toFile\(\)\.exists\(\)\) \{ throw new RuntimeException\("index\.html not found: " \+ html\); \}',
+        "`r`n        URI htmlUri = URI.create(`"data:text/html;charset=utf-8;base64,`" + EMBEDDED_HTML_BASE64);"
+    )
+
+    $mainSource = $mainSource.Replace(
+        "resolveIconUrl(html.toUri(), hrefAttrObj.toString().trim())",
+        "resolveIconUrl(htmlUri, hrefAttrObj.toString().trim())"
+    )
+    $mainSource = $mainSource.Replace(
+        'engine.load(html.toUri().toString());',
+        '        String embeddedHtml = new String(Base64.getDecoder().decode(EMBEDDED_HTML_BASE64), StandardCharsets.UTF_8);' + "`r`n" +
+        '        engine.loadContent(embeddedHtml, "text/html");'
+    )
+
+    $mainSource = $mainSource.Replace(
+        '        stage.setTitle("HTML Viewer");',
+        '        stage.setTitle("HTML Viewer");' + "`r`n" +
+        '        if (!EMBEDDED_ICON_BASE64.isBlank()) {' + "`r`n" +
+        '            byte[] iconBytes = Base64.getDecoder().decode(EMBEDDED_ICON_BASE64);' + "`r`n" +
+        '            stage.getIcons().setAll(new Image(new ByteArrayInputStream(iconBytes)));' + "`r`n" +
+        '        }'
+    )
+
+    [System.IO.File]::WriteAllText(
+        $generatedMainPath,
+        $mainSource,
+        [System.Text.UTF8Encoding]::new($false)
+    )
+
     & javac -encoding UTF-8 `
         --module-path "$fx" `
         --add-modules javafx.controls,javafx.web `
         -d "$classes" `
-        .\src\Main.java
+        "$generatedMainPath"
 
     if ($LASTEXITCODE -ne 0) {
         throw "Java compilation failed."
     }
 
-    # Copy HTML and assets outside JAR
-Write-Host "2. Copying HTML and assets..."
-
-Copy-Item .\src "$inputDir\src" -Recurse -Force
+    Write-Host "2. HTML and JavaScript embedded in JAR..."
 
     # Create JAR
     Write-Host "3. Creating JAR..."
@@ -177,12 +268,22 @@ Copy-Item .\src "$inputDir\src" -Recurse -Force
     # Create ZIP
     Write-Host "9. Creating ZIP..."
 
-    Compress-Archive `
-        -Path "$appDir\*" `
-        -DestinationPath $zipFile `
-        -Force
+    if (Test-Path -LiteralPath $zipFile) {
+        Remove-Item -LiteralPath $zipFile -Force -ErrorAction SilentlyContinue
+    }
 
-    if (-not (Test-Path $zipFile)) {
+    $zipCreated = $false
+    for ($i = 1; $i -le 5; $i++) {
+        & tar.exe "-a" "-c" "-f" "$zipFile" "-C" "$appDir" "."
+        if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $zipFile)) {
+            $zipCreated = $true
+            break
+        }
+        Write-Host "ZIP attempt $i failed; retrying..."
+        Start-Sleep -Seconds 2
+    }
+
+    if (-not $zipCreated) {
         throw "ZIP creation failed."
     }
 
