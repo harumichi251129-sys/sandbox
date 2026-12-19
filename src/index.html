@@ -26,7 +26,7 @@ textOutput = document.getElementById("console");
 const creatorName = "haruya";
 const gameTitle = "texture/rogo.svg";
 
-echo_clear()
+echo_clear()/*
 object.create("test","",0,0,(objName) => {
     object.updateType(objName,"div","");
     loop(() => { moveCenter(objName); });
@@ -55,7 +55,7 @@ object.create("test","",0,0,(objName) => {
 
         opening(title);
     })(`Created by ${creatorName} in 2026.`,gameTitle);
-});
+});*/titleWindow();
 
 function moveCenter(objName) {
     object.move(
@@ -68,12 +68,32 @@ function moveCenter(objName) {
 function opening(title) {
     object.create("titleEffect",title,0,0,(objName) => {
         (async () => {
-            for(let size = 270;size < 320;size+=0.1) {
+            for(let size = 270;size < 350;size+=0.1) {
                 element(objName).style.width=`${size}px`;
                 moveCenter(objName);
                 await waitfor(1)
             }
+            object.delete(objName)
+            titleWindow();
         })();
+    });
+}
+
+function titleWindow() {
+    object.create("homeWindow","",0,0,(objName) => {  
+        object.updateType(objName,"div");
+        function homeMoveCenter(oN) {
+            object.move(
+                oN,
+                object.getCenterX(canvas.clientWidth, object.getWidth(oN)),
+                20
+            );
+        }
+
+        element(objName).innerHTML = `
+        <img src="${gameTitle}" style="width:250px;">`;
+
+        homeMoveCenter(objName);
     });
 }
 
