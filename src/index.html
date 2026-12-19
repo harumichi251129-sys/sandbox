@@ -12,7 +12,7 @@
     }
 </style>
 
-<link rel="icon" href="texture/rogo.svg" type="image/x-icon">
+<link rel="icon" href="texture/rogo.svg" type="image/svg+xml">
 <title>MyGame</title>
 
 <div id="console">loading...</div>
@@ -26,7 +26,7 @@ textOutput = document.getElementById("console");
 const creatorName = "haruya";
 const gameTitle = "texture/rogo.svg";
 
-echo_clear()/*
+echo_clear()
 object.create("test","",0,0,(objName) => {
     object.updateType(objName,"div","");
     loop(() => { moveCenter(objName); });
@@ -55,7 +55,7 @@ object.create("test","",0,0,(objName) => {
 
         opening(title);
     })(`Created by ${creatorName} in 2026.`,gameTitle);
-});*/titleWindow();
+});
 
 function moveCenter(objName) {
     object.move(
@@ -91,9 +91,10 @@ function titleWindow() {
         }
 
         element(objName).innerHTML = `
-        <img src="${gameTitle}" style="width:250px;">`;
+        <img src="${gameTitle}" style="width:250px;">
+        `;
 
-        homeMoveCenter(objName);
+        loop(() => { homeMoveCenter(objName); });
     });
 }
 

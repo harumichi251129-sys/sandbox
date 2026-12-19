@@ -10,6 +10,8 @@ $dist = Join-Path $PSScriptRoot "dist"
 $name = "HTMLViewer"
 $appDir = Join-Path $dist $name
 $zipFile = Join-Path $dist "$name.zip"
+$iconPath = Join-Path $PSScriptRoot "src\texture\app-icon.png"
+$exeIconPath = Join-Path $PSScriptRoot "src\texture\app-icon.ico"
 function Remove-PathWithRetry {
     param([string]$Path)
     for ($i = 1; $i -le 5; $i++) {
@@ -45,6 +47,19 @@ try {
         throw "index.html was not found."
     }
 
+    if (-not (Test-Path $iconPath)) {
+        throw "Application icon was not found: $iconPath"
+    }
+
+    if (-not (Test-Path $exeIconPath)) {
+        throw "Executable icon was not found: $exeIconPath"
+    }
+
+    $svgPath = Join-Path $PSScriptRoot "src\texture\rogo.svg"
+    if (-not (Test-Path $svgPath)) {
+        throw "Favicon was not found: $svgPath"
+    }
+
     if (-not (Test-Path $fxBin)) {
         throw "JavaFX bin folder was not found: $fxBin"
     }
@@ -74,7 +89,6 @@ try {
 
     $htmlPath = Join-Path $PSScriptRoot "src\index.html"
     $drawPath = Join-Path $PSScriptRoot "src\lib\Draw.js"
-    $iconPath = Join-Path $PSScriptRoot "src\texture\test.jpg"
     $generatedMainPath = Join-Path $build "Main.java"
 
     $html = [System.IO.File]::ReadAllText($htmlPath, [System.Text.Encoding]::UTF8)
@@ -85,15 +99,6 @@ try {
         '(?is)<script\s+[^>]*lib/Draw\.js[^>]*>\s*</script>',
         "<script>`n$drawJs`n</script>"
     )
-    $html = [regex]::Replace(
-        $html,
-        '(?i)<link\s+[^>]*rel\s*=[^>]*>',
-        ""
-    )
-
-    $htmlBytes = [System.Text.Encoding]::UTF8.GetBytes($html)
-    $htmlBase64 = [Convert]::ToBase64String($htmlBytes)
-
     function Convert-ToJavaStringExpression {
         param([string]$Value)
 
@@ -107,11 +112,19 @@ try {
             $chunk = $Value.Substring($i, $length).Replace('\', '\\').Replace('"', '\"')
             $chunks += "`"$chunk`""
         }
-        return ($chunks -join " + ")
+        return ('String.join("", ' + ($chunks -join ", ") + ')')
     }
 
+    $iconBase64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($iconPath))
+    $iconJavaExpression = Convert-ToJavaStringExpression $iconBase64
+    $svgBase64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($svgPath))
+    if (-not $html.Contains("texture/rogo.svg")) {
+        throw "Favicon reference was not found in index.html."
+    }
+    $html = $html.Replace("texture/rogo.svg", "data:image/svg+xml;base64,$svgBase64")
+    $htmlBytes = [System.Text.Encoding]::UTF8.GetBytes($html)
+    $htmlBase64 = [Convert]::ToBase64String($htmlBytes)
     $htmlJavaExpression = Convert-ToJavaStringExpression $htmlBase64
-    $iconJavaExpression = '""'
 
     $mainSource = [System.IO.File]::ReadAllText(
         (Join-Path $PSScriptRoot "src\Main.java"),
@@ -141,23 +154,19 @@ try {
         "`r`n        URI htmlUri = URI.create(`"data:text/html;charset=utf-8;base64,`" + EMBEDDED_HTML_BASE64);"
     )
 
-    $mainSource = $mainSource.Replace(
-        "resolveIconUrl(html.toUri(), hrefAttrObj.toString().trim())",
-        "resolveIconUrl(htmlUri, hrefAttrObj.toString().trim())"
+    $mainSource = [regex]::Replace(
+        $mainSource,
+        '(?s)        Path iconPath = baseDir\.resolve\("texture"\)\.resolve\("app-icon\.png"\);.*?        stage\.getIcons\(\)\.setAll\(iconImage\);',
+        '        Image iconImage = new Image(new ByteArrayInputStream(Base64.getDecoder().decode(EMBEDDED_ICON_BASE64)));' + "`r`n" +
+        '        if (iconImage.isError()) {' + "`r`n" +
+        '            throw new IllegalStateException("Embedded application icon could not be loaded.", iconImage.getException());' + "`r`n" +
+        '        }' + "`r`n" +
+        '        stage.getIcons().setAll(iconImage);'
     )
     $mainSource = $mainSource.Replace(
         'engine.load(html.toUri().toString());',
         '        String embeddedHtml = new String(Base64.getDecoder().decode(EMBEDDED_HTML_BASE64), StandardCharsets.UTF_8);' + "`r`n" +
         '        engine.loadContent(embeddedHtml, "text/html");'
-    )
-
-    $mainSource = $mainSource.Replace(
-        '        stage.setTitle("HTML Viewer");',
-        '        stage.setTitle("HTML Viewer");' + "`r`n" +
-        '        if (!EMBEDDED_ICON_BASE64.isBlank()) {' + "`r`n" +
-        '            byte[] iconBytes = Base64.getDecoder().decode(EMBEDDED_ICON_BASE64);' + "`r`n" +
-        '            stage.getIcons().setAll(new Image(new ByteArrayInputStream(iconBytes)));' + "`r`n" +
-        '        }'
     )
 
     [System.IO.File]::WriteAllText(
@@ -249,6 +258,7 @@ try {
         --main-jar Main.jar `
         --main-class Main `
         --runtime-image "$runtime" `
+        --icon "$exeIconPath" `
         --java-options "--add-modules=javafx.controls,javafx.web" `
         --java-options "--enable-native-access=javafx.graphics,javafx.web" `
         --win-console `

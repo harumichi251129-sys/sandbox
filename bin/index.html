@@ -12,7 +12,7 @@
     }
 </style>
 
-<link rel="icon" href="texture/rogo.svg" type="image/x-icon">
+<link rel="icon" href="texture/rogo.svg" type="image/svg+xml">
 <title>MyGame</title>
 
 <div id="console">loading...</div>
@@ -68,12 +68,33 @@ function moveCenter(objName) {
 function opening(title) {
     object.create("titleEffect",title,0,0,(objName) => {
         (async () => {
-            for(let size = 270;size < 320;size+=0.1) {
+            for(let size = 270;size < 350;size+=0.1) {
                 element(objName).style.width=`${size}px`;
                 moveCenter(objName);
                 await waitfor(1)
             }
+            object.delete(objName)
+            titleWindow();
         })();
+    });
+}
+
+function titleWindow() {
+    object.create("homeWindow","",0,0,(objName) => {  
+        object.updateType(objName,"div");
+        function homeMoveCenter(oN) {
+            object.move(
+                oN,
+                object.getCenterX(canvas.clientWidth, object.getWidth(oN)),
+                20
+            );
+        }
+
+        element(objName).innerHTML = `
+        <img src="${gameTitle}" style="width:250px;">
+        `;
+
+        loop(() => { homeMoveCenter(objName); });
     });
 }
 
