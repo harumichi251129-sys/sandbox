@@ -26,39 +26,64 @@ function New-IcoFromPng {
         throw "Application icon is not a valid PNG: $PngPath"
     }
 
-    $width = [long]$pngBytes[16] * 16777216 + [long]$pngBytes[17] * 65536 +
-        [long]$pngBytes[18] * 256 + [long]$pngBytes[19]
-    $height = [long]$pngBytes[20] * 16777216 + [long]$pngBytes[21] * 65536 +
-        [long]$pngBytes[22] * 256 + [long]$pngBytes[23]
-    if ($width -lt 1 -or $width -gt 256 -or $height -ne $width) {
-        throw "Application icon PNG must be square and no larger than 256x256: $PngPath"
-    }
-
-    $sizeByte = [byte]($width % 256)
-    $stream = [System.IO.File]::Create($IcoPath)
+    Add-Type -AssemblyName System.Drawing
+    $sourceImage = [System.Drawing.Image]::FromFile($PngPath)
+    $canvas = $null
+    $graphics = $null
+    $pngStream = $null
+    $stream = $null
     $writer = $null
     try {
+        $canvas = [System.Drawing.Bitmap]::new(
+            256,
+            256,
+            [System.Drawing.Imaging.PixelFormat]::Format32bppArgb
+        )
+        $graphics = [System.Drawing.Graphics]::FromImage($canvas)
+        $graphics.Clear([System.Drawing.Color]::Transparent)
+        $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+
+        $scale = [Math]::Min(256.0 / $sourceImage.Width, 256.0 / $sourceImage.Height)
+        $drawWidth = [Math]::Max(1, [int][Math]::Round($sourceImage.Width * $scale))
+        $drawHeight = [Math]::Max(1, [int][Math]::Round($sourceImage.Height * $scale))
+        $graphics.DrawImage(
+            $sourceImage,
+            [int]((256 - $drawWidth) / 2),
+            [int]((256 - $drawHeight) / 2),
+            $drawWidth,
+            $drawHeight
+        )
+
+        $pngStream = [System.IO.MemoryStream]::new()
+        $canvas.Save($pngStream, [System.Drawing.Imaging.ImageFormat]::Png)
+        $iconPngBytes = $pngStream.ToArray()
+
+        $stream = [System.IO.File]::Create($IcoPath)
         $writer = [System.IO.BinaryWriter]::new($stream)
         $writer.Write([UInt16]0)
         $writer.Write([UInt16]1)
         $writer.Write([UInt16]1)
-        $writer.Write($sizeByte)
-        $writer.Write($sizeByte)
+        $writer.Write([byte]0)
+        $writer.Write([byte]0)
         $writer.Write([byte]0)
         $writer.Write([byte]0)
         $writer.Write([UInt16]1)
         $writer.Write([UInt16]32)
-        $writer.Write([UInt32]$pngBytes.Length)
+        $writer.Write([UInt32]$iconPngBytes.Length)
         $writer.Write([UInt32]22)
-        $writer.Write($pngBytes)
+        $writer.Write($iconPngBytes)
     }
     finally {
         if ($null -ne $writer) {
             $writer.Dispose()
-        }
-        else {
+        } elseif ($null -ne $stream) {
             $stream.Dispose()
         }
+        if ($null -ne $pngStream) { $pngStream.Dispose() }
+        if ($null -ne $graphics) { $graphics.Dispose() }
+        if ($null -ne $canvas) { $canvas.Dispose() }
+        $sourceImage.Dispose()
     }
 }
 
@@ -200,7 +225,7 @@ try {
     $mainSource = [regex]::Replace(
         $mainSource,
         '(?s)\s*URL location = Main\.class\.getProtectionDomain\(\)\.getCodeSource\(\)\.getLocation\(\);.*?if \(!html\.toFile\(\)\.exists\(\)\) \{ throw new RuntimeException\("index\.html not found: " \+ html\); \}',
-        "`r`n        URI htmlUri = URI.create(`"data:text/html;charset=utf-8;base64,`" + EMBEDDED_HTML_BASE64);"
+        "`r`n        java.net.URI htmlUri = java.net.URI.create(`"data:text/html;charset=utf-8;base64,`" + EMBEDDED_HTML_BASE64);"
     )
 
     $mainSource = [regex]::Replace(
